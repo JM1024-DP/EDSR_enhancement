@@ -65,28 +65,28 @@ class SRData(data.Dataset):
             global _SPLIT_INDEX_CACHE
             cache_key = (self.name, total)
 
-            if cache_key in _SPLIT_INDEX_CACHE:
-                if getattr(self.args, 'split_seed', -1) >= 0:
-                    rng = np.random.RandomState(self.args.split_seed)
+            # 이 데이터셋에 대한 permutation이 없으면 새로 생성
+            if cache_key not in _SPLIT_INDEX_CACHE:
+                if getattr(args, 'split_seed', -1) >= 0:
+                    rng = np.random.RandomState(args.split_seed)
                 else:
-                    rng = np.random.RandomState()
+                    rng = np.random.RandomState()  # 실행마다 다른 seed
                 perm = rng.permutation(total)
                 _SPLIT_INDEX_CACHE[cache_key] = perm
             else:
                 perm = _SPLIT_INDEX_CACHE[cache_key]
 
+            # train/val 인덱스 선택
             if self.train:
-                # 앞 80% → train
-                self.images_hr = self.images_hr[:split_idx]
-                self.images_lr = [
-                    lr_list[:split_idx] for lr_list in self.images_lr
-                ]
+                use_idx = perm[:split_idx]      # [0, split_idx) → train
             else:
-                # 뒤 20% → val/test
-                self.images_hr = self.images_hr[split_idx:]
-                self.images_lr = [
-                    lr_list[split_idx:] for lr_list in self.images_lr
-                ]
+                use_idx = perm[split_idx:]      # [split_idx, total) → val/test
+
+            use_idx = sorted(use_idx)          # 순서를 정렬해서 고정
+
+            # HR / LR에 인덱스 적용 (single scale: 둘 다 1차원 리스트)
+            self.images_hr = [self.images_hr[i] for i in use_idx]
+            self.images_lr = [self.images_lr[i] for i in use_idx]
         # ---------------------------------------------------
         if train:
             n_patches = args.batch_size * args.test_every
