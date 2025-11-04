@@ -75,18 +75,21 @@ class SRData(data.Dataset):
                 _SPLIT_INDEX_CACHE[cache_key] = perm
             else:
                 perm = _SPLIT_INDEX_CACHE[cache_key]
-
             # train/val 인덱스 선택
             if self.train:
-                use_idx = perm[:split_idx]      # [0, split_idx) → train
+                use_idx = perm[:split_idx]      # 앞부분 → train
             else:
-                use_idx = perm[split_idx:]      # [split_idx, total) → val/test
+                use_idx = perm[split_idx:]      # 뒷부분 → val/test
+            use_idx = sorted(use_idx)            # 정렬
 
-            use_idx = sorted(use_idx)          # 순서를 정렬해서 고정
-
-            # HR / LR에 인덱스 적용 (single scale: 둘 다 1차원 리스트)
+            # HR: 1차원 리스트
             self.images_hr = [self.images_hr[i] for i in use_idx]
-            self.images_lr = [self.images_lr[i] for i in use_idx]
+
+            # LR: 2차원 리스트 (scale_idx, img_idx)
+            self.images_lr = [
+                [lr_list[i] for i in use_idx]
+                for lr_list in self.images_lr
+            ]
         # ---------------------------------------------------
         if train:
             n_patches = args.batch_size * args.test_every
