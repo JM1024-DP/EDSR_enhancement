@@ -3,6 +3,9 @@ import glob
 import random
 import pickle
 import imageio
+import numpy as np
+
+_SPLIT_INDEX_CACHE = {}
 
 from dataset import data_common
 import torch.utils.data as data
@@ -55,9 +58,22 @@ class SRData(data.Dataset):
                     self._check_and_load(args.ext, l, b, verbose=True)
         # ---------train/val 80:20 자동 분할 ------------
         total = len(self.images_hr)
-        if total > 0:
+        if total > 0 and args.train_split is not None:
             split_ratio = args.train_split
             split_idx = int(total * split_ratio)
+
+            global _SPLIT_INDEX_CACHE
+            cache_key = (self.name, total)
+
+            if cache_key in _SPLIT_INDEX_CACHE:
+                if getattr(self.args, 'split_seed', -1) >= 0:
+                    rng = np.random.RandomState(self.args.split_seed)
+                else:
+                    rng = np.random.RandomState()
+                perm = rng.permutation(total)
+                _SPLIT_INDEX_CACHE[cache_key] = perm
+            else:
+                perm = _SPLIT_INDEX_CACHE[cache_key]
 
             if self.train:
                 # 앞 80% → train
