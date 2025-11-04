@@ -1,4 +1,3 @@
-.idea
-.venv
-.run
-src.zip
+.idea/
+.venv/
+run/
