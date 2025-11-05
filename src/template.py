@@ -5,9 +5,7 @@ def set_template(args):
         args.n_resblocks = 32
         args.n_feats = 256
         args.res_scale = 0.1
-
         args.data_test = 'Set5'
-
         args.batch_size = 20
         args.epochs = 1000
         args.decay = '500'
