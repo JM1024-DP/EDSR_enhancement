@@ -136,6 +136,12 @@ class Trainer():
                     )
                     self.ckp.log_fsim[-1, idx_data, idx_scale] += fsim_val
 
+                    # --- Edge_metric add: Edge_metric 누적 ---
+                    if edge_metric is not None:
+                        edge_val = edge_metric(sr, hr)
+                        edge_sum += edge_val
+                        edge_count += 1
+
                     if self.args.save_gt:
                         save_list.extend([lr, hr])
 
@@ -167,6 +173,17 @@ class Trainer():
                         best_fsim[1][idx_data, idx_scale] + 1
                     )
                 )
+
+                # --- Edge metric add: log print Edge metric ---
+                if edge_metric is not None and edge_count > 0:
+                    edge_avg = edge_sum / edge_count
+                    self.ckp.write_log(
+                        '[{} x{}]\tEdge(L1-Laplacian): {:.6f}'.format(
+                            d.dataset.name,
+                            scale,
+                            edge_avg
+                        )
+                    )
 
         self.ckp.write_log('Forward: {:.2f}s\n'.format(timer_test.toc()))
         self.ckp.write_log('Saving...')
