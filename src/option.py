@@ -46,6 +46,10 @@ parser.add_argument('--shift_mean', default=True, help='subtract pixel mean from
 parser.add_argument('--dilation', action='store_true', help='use dilated convolution')
 parser.add_argument('--precision', type=str, default='single', choices=('single', 'half'), help='FP precision for test (single | half)')
 
+# EDSR EnhanceNet
+parser.add_argument('--n_resblocks_enh', type=int, default=None, help='number of residual blocks for EnhanceNet (if None, use n_resblocks/2)')
+parser.add_argument('--n_feats_enh', type=int, default=None, help='number of feature maps for EnhanceNet (if None, use n_feats/2)')
+
 # Option for Residual dense network (RDN)
 parser.add_argument('--G0', type=int, default=64, help='default number of filters. (Use in RDN)')
 parser.add_argument('--RDNkSize', type=int, default=3, help='default kernel size. (Use in RDN)')
