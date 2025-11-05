@@ -14,6 +14,7 @@ import numpy as np
 import imageio
 
 import torch
+import torch.nn as nn
 import torch.optim as optim
 import torch.optim.lr_scheduler as lrs
 try:
@@ -55,7 +56,6 @@ Gray scale image save function
 - write_tensor_image(filename, tensor)
 - pytorch tensor를 이미지 파일로 저장하는 함수
 '''
-
 def write_tensor_image(filename, tensor):
     # → CPU로, 수치 범위 정리 [0,1] → 255 scale
     t = tensor.detach().cpu()
@@ -75,17 +75,136 @@ def write_tensor_image(filename, tensor):
 
 
 '''
-Background save process
+Background save process function
 - 여러 프로세스가 동시에 이미지 저장을 수행하도록 설계
 - 이미지 저장이 병렬 처리되어 I/O 병목을 줄임
 '''
-
 def bg_target(queue):
     while True:
         if not queue.empty():
             filename, tensor = queue.get()
             if filename is None: break  # 종료 신호
             write_tensor_image(filename, tensor)
+
+'''
+ModelProfiler class
+- 모델의 파라미터 수 / FLOPs 등을 계산하고, checkpoint를 로그로 남김
+- args.scale 가 list이므로, 현재 사용 scale을 하나 선택(다중 선택시 첫 번째 scale 사용)
+- Conv2d / Linear 기준 FLOPs rough 계산.
+    - 입력: 1 x n_colors x (LR_H) x (LR_W)
+        (여기서 LR_H/W는 args.patch_size(=HR)와 args.scale로부터 계산)
+    - 결과: forward 한 번 기준 FLOPs 개수(int)
+    - Conv FLOPs: 2 * Cout * Hout * Wout * (Cin/groups * Kh * Kw)
+    - Linear FLOPs: 2 * in_features * out_features per sample
+- 파라미터 수 + FLOPs를 항상 로그로 남김.
+    - log 경로: checkpoint.write_log → ./run/<save>/log.txt
+    - scale, HR/LR patch 크기를 메시지에 함께 표기
+'''
+class ModelProfiler:
+    def __init__(self, model: nn.Module, args, checkpoint=None):
+        self.model = model
+        self.args = args
+        self.ckp = checkpoint
+
+    def count_trainable_params(self) -> int:    # requires_grad=True 인 파라미터 수 합산
+        return sum(p.numel() for p in self.model.parameters() if p.requires_grad)
+
+    def _get_current_scale(self) -> int:
+        scale_val = getattr(self.args, "scale", [4])
+
+        if isinstance(scale_val, (list, tuple)):
+            if len(scale_val) == 0:
+                return 1
+            return int(scale_val[0])
+        else:
+            return int(scale_val)
+
+    def count_flops(self) -> int:    # FLOPs 계산
+        model = self.model
+        args = self.args
+
+        device = getattr(model, "device", torch.device("cpu"))
+
+        scale = self._get_current_scale()
+        patch_hr = getattr(args, "patch_size", 48)
+        patch_lr_h = patch_hr // scale
+        patch_lr_w = patch_hr // scale
+
+        c = getattr(args, "n_colors", 3)
+        x = torch.zeros(1, c, patch_lr_h, patch_lr_w, device=device)
+
+        conv_flops = 0.0
+        linear_flops = 0.0
+
+        def conv_hook(m: nn.Conv2d, inp, out):
+            nonlocal conv_flops
+            x_in = inp[0]
+            x_out = out
+
+            batch_size = x_in.shape[0]
+            Cin = m.in_channels
+            Cout = m.out_channels
+            Kh, Kw = m.kernel_size
+            groups = m.groups
+            Hout = x_out.shape[2]
+            Wout = x_out.shape[3]
+
+            # Conv FLOPs: 2 * Cout * Hout * Wout * (Cin/groups * Kh * Kw)
+            flops_per_position = 2.0 * (Cin / groups) * Kh * Kw
+            conv_flops_here = (
+                batch_size * Cout * Hout * Wout * flops_per_position
+            )
+
+            conv_flops += float(conv_flops_here)
+
+        def linear_hook(m: nn.Linear, inp, out):
+            nonlocal linear_flops
+            x_in = inp[0]
+            batch_size = x_in.shape[0]
+            in_features = m.in_features
+            out_features = m.out_features
+
+            # Linear FLOPs: 2 * in_features * out_features per sample
+            flops_here = batch_size * 2.0 * in_features * out_features
+            linear_flops += float(flops_here)
+
+        hooks = []
+        try:
+            for m in model.modules():
+                if isinstance(m, nn.Conv2d):
+                    hooks.append(m.register_forward_hook(conv_hook))
+                elif isinstance(m, nn.Linear):
+                    hooks.append(m.register_forward_hook(linear_hook))
+
+            training = model.training
+            model.eval()
+
+            idx_scale = getattr(model, "idx_scale", 0)
+            with torch.no_grad():
+                _ = model(x, idx_scale)
+
+            model.train(training)
+        finally:
+            for h in hooks:
+                h.remove()
+
+        total_flops = conv_flops + linear_flops
+        return int(total_flops)
+
+    # ---------------- 로그 남기기 ----------------
+    def log_summary(self):
+        try:
+            n_params = self.count_trainable_params()
+            flops = self.count_flops()
+
+            self.ckp.write_log(
+                f'Params (trainable): {n_params:,} ({n_params / 1e6:.3f} M)'
+            )
+            self.ckp.write_log(
+                f'FLOPs per forward {flops / 1e9:.3f} GFLOPs'
+            )
+        except Exception as e:
+            self.ckp.write_log(f'[WARN] ModelProfiler failed: {e}')
 
 '''
 checkpoint class

@@ -16,6 +16,9 @@ def main():
         loader = dataset.Data(args)
         _model = model.Model(args, checkpoint)
         _loss = loss.Loss(args, checkpoint) if not args.test_only else None
+        profiler = utility.ModelProfiler(_model, args, checkpoint)
+        profiler.log_summary()
+
         t = Trainer(args, loader, _model, _loss, checkpoint)
         while not t.terminate():
             t.train()
