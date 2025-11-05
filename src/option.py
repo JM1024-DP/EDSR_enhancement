@@ -97,9 +97,10 @@ parser.add_argument('--save_results', action='store_true', help='save output res
 parser.add_argument('--save_gt', action='store_true', help='save low-resolution and high-resolution images together')
 
 # evaluation metric
-parser.add_argument('--best_metric', type=str, default='either', choices=('psnr', 'fsim', 'either', 'both'),
-                    help='criterion to mark best checkpoint')
+parser.add_argument('--best_metric', type=str, default='either', choices=('psnr', 'fsim', 'either', 'both'), help='criterion to mark best checkpoint')
 parser.add_argument('--log_fsim', action='store_true', help='compute/log FSIM along with PSNR')
+parser.add_argument('--edge_metric', action='store_true', help='Use Laplacian edge-based metric only in test mode')
+
 
 args = parser.parse_args()
 template.set_template(args)

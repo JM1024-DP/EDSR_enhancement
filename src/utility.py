@@ -460,20 +460,14 @@ class LaplacianEdgeMetric:
         if (self.dataset is not None and
             hasattr(self.dataset, 'dataset') and
             getattr(self.dataset.dataset, 'benchmark', False)):
-
             if x.size(1) > 1:
                 gray_coeffs = [65.738, 129.057, 25.064]
                 convert = x.new_tensor(gray_coeffs).view(1, 3, 1, 1) / 256
                 x = x.mul(convert).sum(dim=1, keepdim=True)  # [N,1,H,W]
-            else:
-                pass
         else:
             # 일반 모드: 채널 평균
             if x.size(1) > 1:
                 x = x.mean(dim=1, keepdim=True)  # [N,1,H,W]
-            else:
-                pass
-
         return x  # [N,1,H,W]
 
     def edge_map(self, img):
@@ -486,11 +480,9 @@ class LaplacianEdgeMetric:
             shave = self.scale
         else:
             shave = self.scale + 6
-
         # padding=1로 크기 유지 후 가장자리 자르기
         edge = F.conv2d(gray, self.kernel, padding=1)
         edge = edge[..., shave:-shave, shave:-shave]
-
         return edge
 
     def __call__(self, sr, hr):

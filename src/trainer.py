@@ -78,24 +78,50 @@ class Trainer():
         )
         # --- FSIM add: FSIM 로그 버퍼도 동일 shape으로 생성 ---
         if not hasattr(self.ckp, 'log_fsim') or self.ckp.log_fsim is None:
-            # checkpoint __init__에서 self.log_fsim = torch.Tensor() 라면, cat 가능하도록 텐서 초기화만 되어 있으면 됩니다.
-            pass
+            pass # checkpoint __init__에서 self.log_fsim = torch.Tensor() 라면, cat 가능하도록 텐서 초기화만
         self.ckp.add_log_fsim(
             torch.zeros(1, len(self.loader_test), len(self.scale))
         )
         self.model.eval()
 
         timer_test = utility.timer()
-        if self.args.save_results: self.ckp.begin_background()
+
+        if self.args.save_results:
+            self.ckp.begin_background()
+
         for idx_data, d in enumerate(self.loader_test):
             for idx_scale, scale in enumerate(self.scale):
                 d.dataset.set_scale(idx_scale)
+
+                # --- Edge metric: test_only + edge_metric일 때만 활성화 ---
+                use_edge_metric = getattr(self.args, 'edge_metric', False) and self.args.test_only
+                if use_edge_metric:
+                    if self.args.cpu:
+                        device = torch.device('cpu')
+                    else:
+                        if torch.cuda.is_available():
+                            device = torch.device('cuda')
+                        else:
+                            device = torch.device('cpu')
+
+                    edge_metric = utility.LaplacianEdgeMetric(
+                        scale=scale,
+                        rgb_range=self.args.rgb_range,
+                        dataset=d,
+                        device=device,
+                    )
+                    edge_sum = 0.0
+                    edge_count = 0
+                else:
+                    edge_metric = None
+
                 for lr, hr, filename in tqdm(d, ncols=80):
                     lr, hr = self.prepare(lr, hr)
                     sr = self.model(lr, idx_scale)
                     sr = utility.quantize(sr, self.args.rgb_range)
 
                     save_list = [sr]
+                    # --- PSNR add: PSNR 누적 ---
                     self.ckp.log[-1, idx_data, idx_scale] += utility.calc_psnr(
                         sr, hr, scale, self.args.rgb_range, dataset=d
                     )
@@ -111,25 +137,23 @@ class Trainer():
 
                     if self.args.save_results:
                         self.ckp.save_results(d, filename[0], save_list, scale)
-
+                # --- PSNR add: PSNR average/best compute ---
                 self.ckp.log[-1, idx_data, idx_scale] /= len(d)
-                best = self.ckp.log.max(0)
-
-                # --- FSIM add: FSIM 평균/베스트 계산 ---
+                best_psnr = self.ckp.log.max(0)
+                # --- FSIM add: FSIM average/best compute ---
                 self.ckp.log_fsim[-1, idx_data, idx_scale] /= len(d)
                 best_fsim = self.ckp.log_fsim.max(0)
-
+                # --- PSNR add: log print PSNR ---
                 self.ckp.write_log(
                     '[{} x{}]\tPSNR: {:.3f} (Best: {:.3f} @epoch {})'.format(
                         d.dataset.name,
                         scale,
                         self.ckp.log[-1, idx_data, idx_scale],
-                        best[0][idx_data, idx_scale],
-                        best[1][idx_data, idx_scale] + 1
+                        best_psnr[0][idx_data, idx_scale],
+                        best_psnr[1][idx_data, idx_scale] + 1
                     )
                 )
-
-                # --- FSIM add: 출력: FSIM ---
+                # --- FSIM add: log print FSIM ---
                 self.ckp.write_log(
                     '[{} x{}]\tFSIM: {:.4f} (Best: {:.4f} @epoch {})'.format(
                         d.dataset.name,
@@ -147,7 +171,7 @@ class Trainer():
             self.ckp.end_background()
 
         if not self.args.test_only:
-            is_best_psnr = (best[1][0, 0] + 1 == epoch)
+            is_best_psnr = (best_psnr[1][0, 0] + 1 == epoch)
             is_best_fsim = (best_fsim[1][0, 0] + 1 == epoch)
 
             if self.args.best_metric == 'psnr':
@@ -172,9 +196,7 @@ class Trainer():
         if self.args.cpu:
             device = torch.device('cpu')
         else:
-            if torch.backends.mps.is_available():
-                device = torch.device('mps')
-            elif torch.cuda.is_available():
+            if torch.cuda.is_available():
                 device = torch.device('cuda')
             else:
                 device = torch.device('cpu')
