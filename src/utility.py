@@ -2,21 +2,22 @@ import os
 import math
 import time
 import datetime
+import numpy as np
+import imageio
+
 from multiprocessing import Process
 from multiprocessing import Queue
 
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-# 그래프를 GUI 창에 띄우지 않고, 이미지 파일로 저장
-
-import numpy as np
-import imageio
 
 import torch
 import torch.nn as nn
 import torch.optim as optim
 import torch.optim.lr_scheduler as lrs
+import torch.nn.functional as F
+
 try:
     import piq
 except ImportError:
@@ -50,7 +51,6 @@ class timer():  # 시간 측정용 Utility
     def reset(self):  # 누적 시간 초기화
         self.acc = 0
 
-
 '''
 Gray scale image save function
 - write_tensor_image(filename, tensor)
@@ -72,7 +72,6 @@ def write_tensor_image(filename, tensor):
     if arr.ndim == 3 and arr.shape[2] == 1:
         arr = arr[:, :, 0]
     imageio.imwrite(filename, arr)
-
 
 '''
 Background save process function
@@ -290,7 +289,6 @@ class checkpoint():
 
     def done(self):
         self.log_file.close()
-
     '''
     self.plot_metric(self.log_psnr, epoch, 'PSNR')
     self.plot_metric(self.log_fsim, epoch, 'FSIM')
@@ -360,7 +358,6 @@ quantize function
 - image tensor를 정수화(quantize)하여 pixel 범위를 정규화
 - rgb_range가 1~255로 주어질 때 픽셀 단위 변환용
 '''
-
 def quantize(img, rgb_range):
     pixel_range = 255 / rgb_range
     return img.mul(pixel_range).clamp(0, 255).round().div(pixel_range)
@@ -403,31 +400,30 @@ def calc_psnr(sr, hr, scale, rgb_range, dataset=None):
 Calculation FSIM 핵심 metric function
 - (0~1)에 가까울 수록 유사도가 높음
 - 입력 tensor sr, hr: [N, C, H, W], 범위는 rgb_range
+- rgb_range → 0~1 정규화
+- PSNR에서 쓰던 계수를 동일하게 사용
 '''
 def calc_fsim(sr, hr, rgb_range, dataset=None):
     if piq is None:
         return 0.0
-    # 배치 차원 보정
     if sr.dim() == 3:
         sr = sr.unsqueeze(0)
     if hr.dim() == 3:
         hr = hr.unsqueeze(0)
-    # rgb_range → 0~1 정규화
+
     sr_n = sr / rgb_range
     hr_n = hr / rgb_range
     # 벤치마크 모드에서 Y 채널로 맞춰 계산하고 싶다면(PSNR 로직과 일관)
     if dataset and hasattr(dataset, 'dataset') and getattr(dataset.dataset, 'benchmark', False):
-        if sr_n.size(1) > 1:
-            # PSNR에서 쓰던 계수와 동일하게 사용 (BT.601)
-            gray_coeffs = [65.738, 129.057, 25.064]  # 256으로 나눌 것
+        if sr_n.size(1) > 1:    # Gray scale mode
+            gray_coeffs = [65.738, 129.057, 25.064]
             convert = sr_n.new_tensor(gray_coeffs).view(1, 3, 1, 1) / 256.0
             sr_y = (sr_n * convert).sum(dim=1, keepdim=True)
             hr_y = (hr_n * convert).sum(dim=1, keepdim=True)
         else:
             sr_y, hr_y = sr_n, hr_n
         return piq.fsim(sr_y, hr_y, data_range=1.0).item()
-    else:
-        # 일반 모드: 컬러 그대로 FSIM
+    else:                       # Color scale mode
         return piq.fsim(sr_n, hr_n, data_range=1.0).item()
 
 '''
@@ -488,4 +484,3 @@ def make_optimizer(args, target):
     optimizer = CustomOptimizer(trainable, **kwargs_optimizer)
     optimizer._register_scheduler(scheduler_class, **kwargs_scheduler)
     return optimizer
-
