@@ -17,7 +17,7 @@ class Trainer():
         self.loss = my_loss
         self.optimizer = utility.make_optimizer(args, self.model)
 
-        if self.args.load != '':
+        if (not self.args.test_only) and (self.args.load != ''):
             self.optimizer.load(ckp.dir, epoch=len(ckp.log))
 
         self.error_last = 1e8
@@ -71,7 +71,11 @@ class Trainer():
     def test(self):
         torch.set_grad_enabled(False)
 
-        epoch = self.optimizer.get_last_epoch()
+        if self.args.test_only:
+            epoch = 0
+        else:
+            epoch = self.optimizer.get_last_epoch()
+
         self.ckp.write_log('\nEvaluation:')
         self.ckp.add_log(
             torch.zeros(1, len(self.loader_test), len(self.scale))

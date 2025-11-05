@@ -24,7 +24,7 @@ parser.add_argument('--dir_demo', type=str, default='../test', help='demo image 
 parser.add_argument('--data_train', type=str, default='Local', help='train dataset name')
 parser.add_argument('--data_test', type=str, default='Local', help='test dataset name')
 parser.add_argument('--data_range', type=str, default='1-900/901-1000', help='train/test data range')
-parser.add_argument('--ext', type=str, default='sep', help='dataset file extension')
+parser.add_argument('--ext', type=str, default='img', help='dataset file extension')
 parser.add_argument('--scale', type=str, default='4', help='super resolution scale')
 parser.add_argument('--patch_size', type=int, default=192, help='output patch size')
 parser.add_argument('--rgb_range', type=int, default=255, help='maximum value of RGB')
