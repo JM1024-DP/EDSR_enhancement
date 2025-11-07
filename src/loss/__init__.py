@@ -40,6 +40,13 @@ class Loss(nn.modules.loss._Loss):
                 loss_function = getattr(module, 'Eagle_Loss')(
                     patch_size=args.patch_size,
                 )
+            elif loss_type.find('HFEN') >= 0:
+                module = import_module('loss.hfen')
+                loss_function = getattr(module, 'HFEN')(
+                    size=getattr(args, 'hfen_size', 7),
+                    sigma=getattr(args, 'hfen_sigma', 1.5),
+                    reduction='mean'
+                )
 
             self.loss.append({
                 'type': loss_type,
