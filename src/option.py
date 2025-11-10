@@ -86,6 +86,7 @@ parser.add_argument('--clip', type=float, default=0, help='gradient clipping thr
 # Loss specifications
 parser.add_argument('--loss', type=str, default='1*L1', help='loss function configuration')
 parser.add_argument('--skip_threshold', type=float, default='1e8', help='skipping batch that has large error')
+parser.add_argument('--edge_alpha', type=float, default=2.0, help='edge loss alpha (edge weight strength)')
 
 # Log specifications
 parser.add_argument('--save', type=str, default='test', help='file name to save')

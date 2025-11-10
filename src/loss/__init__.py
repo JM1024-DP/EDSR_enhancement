@@ -47,6 +47,11 @@ class Loss(nn.modules.loss._Loss):
                     sigma=getattr(args, 'hfen_sigma', 1.5),
                     reduction='mean'
                 )
+            elif loss_type.find('EDGE') >= 0:
+                module = import_module('loss.edge_loss')
+                loss_function = getattr(module, 'EdgeLoss')(
+                    alpha=getattr(args, 'edge_alpha', 2.0),
+                )
 
             self.loss.append({
                 'type': loss_type,
