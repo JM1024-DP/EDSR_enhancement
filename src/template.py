@@ -31,3 +31,16 @@ def set_template(args):
         args.n_feats = 64
         args.patch_size = 41
         args.lr = 1e-1
+
+    if args.template.find('ELAN') >= 0:
+        args.model = 'ELAN'
+        args.n_resblocks = 16
+        args.n_feats = 128
+        args.res_scale = 1.0
+        args.data_test = 'Set5'
+        args.batch_size = 16
+        args.epochs = 1000
+        args.decay = '500'
+        args.gamma = 0.1
+        args.weight_decay = 1e-4
+        args.loss = '1*MSE'
