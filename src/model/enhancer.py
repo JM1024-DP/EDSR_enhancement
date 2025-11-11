@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 
-import common
+from . import common
 from .edsr import EDSR      # Stage1에서 쓰던 EDSR 재사용
 from .rcan import RCAN      # Stage1에서 쓰던 RCAN 재사용
 from .elan import ELAN      # Stage1에서 쓰던 ELAN 재사용
@@ -57,7 +57,7 @@ class EnhanceNet(nn.Module):
                     bias=True,
                     bn=False,
                     act=nn.ReLU(True),
-                    res_scale=1.0)
+                    res_scale=args.res_scale)
                 )
         self.body = nn.Sequential(*body)
         self.tail = conv(n_feats_enh, 3, 3)
