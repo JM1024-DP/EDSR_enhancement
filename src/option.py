@@ -46,9 +46,10 @@ parser.add_argument('--shift_mean', default=True, help='subtract pixel mean from
 parser.add_argument('--dilation', action='store_true', help='use dilated convolution')
 parser.add_argument('--precision', type=str, default='single', choices=('single', 'half'), help='FP precision for test (single | half)')
 
-# EDSR EnhanceNet
+# EnhanceNet
 parser.add_argument('--n_resblocks_enh', type=int, default=None, help='number of residual blocks for EnhanceNet (if None, use n_resblocks/2)')
 parser.add_argument('--n_feats_enh', type=int, default=None, help='number of feature maps for EnhanceNet (if None, use n_feats/2)')
+parser.add_argument('--sr_model', type=str, default='EDSR', choices=['EDSR', 'RCAN', 'ELAN'], help='SISR backbone for enhancer stage')
 
 # Option for Residual dense network (RDN)
 parser.add_argument('--G0', type=int, default=64, help='default number of filters. (Use in RDN)')
@@ -90,7 +91,6 @@ parser.add_argument('--edge_alpha', type=float, default=2.0, help='edge loss alp
 parser.add_argument('--unsharp_size', type=int, default=7, help='Gaussian kernel size for UNSHARP loss')
 parser.add_argument('--unsharp_sigma', type=float, default=1.0, help='Gaussian sigma for UNSHARP loss')
 
-
 # Log specifications
 parser.add_argument('--save', type=str, default='test', help='file name to save')
 parser.add_argument('--load', type=str, default='', help='file name to load')
@@ -104,7 +104,6 @@ parser.add_argument('--save_gt', action='store_true', help='save low-resolution 
 parser.add_argument('--best_metric', type=str, default='either', choices=('psnr', 'fsim', 'either', 'both'), help='criterion to mark best checkpoint')
 parser.add_argument('--log_fsim', action='store_true', help='compute/log FSIM along with PSNR')
 parser.add_argument('--edge_metric', action='store_true', help='Use Laplacian edge-based metric only in test mode')
-
 
 args = parser.parse_args()
 template.set_template(args)
