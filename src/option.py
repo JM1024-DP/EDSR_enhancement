@@ -87,6 +87,9 @@ parser.add_argument('--clip', type=float, default=0, help='gradient clipping thr
 parser.add_argument('--loss', type=str, default='1*L1', help='loss function configuration')
 parser.add_argument('--skip_threshold', type=float, default='1e8', help='skipping batch that has large error')
 parser.add_argument('--edge_alpha', type=float, default=2.0, help='edge loss alpha (edge weight strength)')
+parser.add_argument('--unsharp_size', type=int, default=7, help='Gaussian kernel size for UNSHARP loss')
+parser.add_argument('--unsharp_sigma', type=float, default=1.0, help='Gaussian sigma for UNSHARP loss')
+
 
 # Log specifications
 parser.add_argument('--save', type=str, default='test', help='file name to save')
