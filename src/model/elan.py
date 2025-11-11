@@ -125,7 +125,6 @@ class ELAN(nn.Module):
 
         return x
 
-    # edsr.py 와 동일한 패턴의 load_state_dict:
     #   - tail 레이어(scale 관련) 차원이 달라도 에러 없이 넘어가도록
     def load_state_dict(self, state_dict, strict=True):
         own_state = self.state_dict()
