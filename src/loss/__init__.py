@@ -52,7 +52,7 @@ class Loss(nn.modules.loss._Loss):
                 loss_function = getattr(module, 'EdgeLoss')(
                     alpha=getattr(args, 'edge_alpha', 2.0),
                 )
-            elif loss_type.find('UNSHARP') >= 0:
+            elif loss_type.find('USM') >= 0:
                 module = import_module('loss.unsharp')
                 loss_function = getattr(module, 'UNSHARP')(
                     size=getattr(args, 'unsharp_size', 7),
