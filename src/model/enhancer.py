@@ -75,14 +75,14 @@ class _WithEnhancer(nn.Module):
         # 1) Stage1: SR Backbone (EDSR / RCAN / ELAN 중 택1)
         self.sr = get_sr_backbone(args, conv)
 
-        # 2) Stage1: weight load (use args.pre_train)
-        if getattr(args, 'pre_train', '.') not in [None, '.']:
-            state = torch.load(args.pre_train)
-            # checkpoint 포맷에 따라 키 맞춰야 함 (예시는 'model' 키 있다고 가정)
-            if 'model' in state:
-                self.sr.load_state_dict(state['model'], strict=False)
-            else:
-                self.sr.load_state_dict(state, strict=False)
+        # 2) Stage1: weight load  → "훈련할 때(Stage2 학습)"에만 사용
+        if not getattr(args, 'test_only', False):
+            if getattr(args, 'pre_train', '.') not in [None, '.']:
+                state = torch.load(args.pre_train)
+                if 'model' in state:
+                    self.sr.load_state_dict(state['model'], strict=False)
+                else:
+                    self.sr.load_state_dict(state, strict=False)
 
         # 3) Stage1 freeze
         for p in self.sr.parameters():
