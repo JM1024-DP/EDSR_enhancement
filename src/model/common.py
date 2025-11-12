@@ -2,7 +2,6 @@ import math
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 
 ''' 
 role: 2D convolution을  'padding=kernel//2' 로 고정하여, 출력의 H,W를 입력과 동일하게 유지하는 helper function
@@ -138,4 +137,3 @@ class Upsampler(nn.Sequential):
             raise NotImplementedError
 
         super(Upsampler, self).__init__(*m)
-

@@ -24,7 +24,7 @@ parser.add_argument('--dir_demo', type=str, default='../test', help='demo image 
 parser.add_argument('--data_train', type=str, default='Local', help='train dataset name')
 parser.add_argument('--data_test', type=str, default='Local', help='test dataset name')
 parser.add_argument('--data_range', type=str, default='1-900/901-1000', help='train/test data range')
-parser.add_argument('--ext', type=str, default='sep', help='dataset file extension')
+parser.add_argument('--ext', type=str, default='img', help='dataset file extension')
 parser.add_argument('--scale', type=str, default='4', help='super resolution scale')
 parser.add_argument('--patch_size', type=int, default=192, help='output patch size')
 parser.add_argument('--rgb_range', type=int, default=255, help='maximum value of RGB')
@@ -45,6 +45,11 @@ parser.add_argument('--res_scale', type=float, default=1, help='residual scaling
 parser.add_argument('--shift_mean', default=True, help='subtract pixel mean from the input')
 parser.add_argument('--dilation', action='store_true', help='use dilated convolution')
 parser.add_argument('--precision', type=str, default='single', choices=('single', 'half'), help='FP precision for test (single | half)')
+
+# EnhanceNet
+parser.add_argument('--n_resblocks_enh', type=int, default=None, help='number of residual blocks for EnhanceNet (if None, use n_resblocks/2)')
+parser.add_argument('--n_feats_enh', type=int, default=None, help='number of feature maps for EnhanceNet (if None, use n_feats/2)')
+parser.add_argument('--sr_model', type=str, default='EDSR', choices=['EDSR', 'RCAN', 'ELAN'], help='SISR backbone for enhancer stage')
 
 # Option for Residual dense network (RDN)
 parser.add_argument('--G0', type=int, default=64, help='default number of filters. (Use in RDN)')
@@ -82,6 +87,9 @@ parser.add_argument('--clip', type=float, default=0, help='gradient clipping thr
 # Loss specifications
 parser.add_argument('--loss', type=str, default='1*L1', help='loss function configuration')
 parser.add_argument('--skip_threshold', type=float, default='1e8', help='skipping batch that has large error')
+parser.add_argument('--edge_alpha', type=float, default=2.0, help='edge loss alpha (edge weight strength)')
+parser.add_argument('--unsharp_size', type=int, default=7, help='Gaussian kernel size for UNSHARP loss')
+parser.add_argument('--unsharp_sigma', type=float, default=1.0, help='Gaussian sigma for UNSHARP loss')
 
 # Log specifications
 parser.add_argument('--save', type=str, default='test', help='file name to save')
@@ -93,9 +101,9 @@ parser.add_argument('--save_results', action='store_true', help='save output res
 parser.add_argument('--save_gt', action='store_true', help='save low-resolution and high-resolution images together')
 
 # evaluation metric
-parser.add_argument('--best_metric', type=str, default='either', choices=('psnr', 'fsim', 'either', 'both'),
-                    help='criterion to mark best checkpoint')
+parser.add_argument('--best_metric', type=str, default='either', choices=('psnr', 'fsim', 'either', 'both'), help='criterion to mark best checkpoint')
 parser.add_argument('--log_fsim', action='store_true', help='compute/log FSIM along with PSNR')
+parser.add_argument('--edge_metric', action='store_true', help='Use Laplacian edge-based metric only in test mode')
 
 args = parser.parse_args()
 template.set_template(args)

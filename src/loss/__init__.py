@@ -40,6 +40,25 @@ class Loss(nn.modules.loss._Loss):
                 loss_function = getattr(module, 'Eagle_Loss')(
                     patch_size=args.patch_size,
                 )
+            elif loss_type.find('HFEN') >= 0:
+                module = import_module('loss.hfen')
+                loss_function = getattr(module, 'HFEN')(
+                    size=getattr(args, 'hfen_size', 7),
+                    sigma=getattr(args, 'hfen_sigma', 1.5),
+                    reduction='mean'
+                )
+            elif loss_type.find('EDGE') >= 0:
+                module = import_module('loss.edge_loss')
+                loss_function = getattr(module, 'EdgeLoss')(
+                    alpha=getattr(args, 'edge_alpha', 2.0),
+                )
+            elif loss_type.find('USM') >= 0:
+                module = import_module('loss.unsharp')
+                loss_function = getattr(module, 'UNSHARP')(
+                    size=getattr(args, 'unsharp_size', 7),
+                    sigma=getattr(args, 'unsharp_sigma', 1.0),
+                    reduction='mean'
+                )
 
             self.loss.append({
                 'type': loss_type,
